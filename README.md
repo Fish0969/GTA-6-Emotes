@@ -20,17 +20,18 @@ Some emotes (Get Griddy, TV Off, ...) keep going while you walk forward.
 
 ## What you need
 
-- Windows, about 15 GB of free space
-- Fortnite, installed and up to date
 - GTA VI running on PC. Any launcher that VISE works with is fine: [VODKA](https://github.com/skuza-oss/vodka), larp, victory, aura and about 40 others
 - [VISE](https://github.com/letilav0/VISE), the script loader, installed into the folder of your launcher
+
+
+## Set it up
+**Extract the zip in any folder and run the install.cmd**
+##Building it yourself
+- Requirements:
 - [SixNG](https://github.com/holdmysocks/SixNG) and [OpenRage](https://github.com/ragetools/openrage): they read and patch GTA VI's archives
 - [Python 3.11 or newer](https://www.python.org/downloads/), [Git](https://git-scm.com/downloads) and the [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - `radadec.exe` from [RadA-Decoder](https://github.com/GhostScissors/RadA-Decoder/releases), for the music. Newer Fortnite music is in a format that only this tool opens
 - Recommended: [FModel](https://github.com/4sval/FModel) ([fmodel.app](https://fmodel.app)), see below
-
-## Set it up
-
 **1. Get the code and build the exporter**
 
 ```powershell
