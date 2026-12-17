@@ -26,7 +26,8 @@ Some emotes (Get Griddy, TV Off, ...) keep going while you walk forward.
 
 ## Set it up
 **Extract the zip in any folder and run the install.cmd**
-##Building it yourself
+
+## Building it yourself
 - Requirements:
 - [SixNG](https://github.com/holdmysocks/SixNG) and [OpenRage](https://github.com/ragetools/openrage): they read and patch GTA VI's archives
 - [Python 3.11 or newer](https://www.python.org/downloads/), [Git](https://git-scm.com/downloads) and the [.NET 10 SDK](https://dotnet.microsoft.com/download)
