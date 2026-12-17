@@ -14,7 +14,7 @@ Hold a button, pick an emote, dance. The wheel plays Fortnite's dances with thei
 | Nearby people join in | R3 | # |
 | Only nearby people dance | | ] |
 
-Credit to @ponyraee on twitter for the animations of the 2 included scrapped emotes
+Credit to @ponyraee on twitter for the animations of the 2 included scrapped emotes 7 rings and tunak tunak tun
 
 ## What you need
 
