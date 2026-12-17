@@ -25,7 +25,7 @@ Some emotes (Get Griddy, TV Off, ...) keep going while you walk forward.
 
 
 ## Set it up
-**Extract the zip in any folder and run the install.cmd**
+**Extract the zip in any folder and run the install.cmd (read the included readme.txt if theres any confusion)** 
 
 ## Building it yourself
 - Requirements:
