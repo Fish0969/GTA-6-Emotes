@@ -28,7 +28,7 @@ Some emotes (Get Griddy, TV Off, ...) keep going while you walk forward.
 **Extract the zip in any folder and run the install.cmd (read the included readme.txt if theres any confusion)** 
 
 ## Building it yourself
-- Requirements:
+**Requirements:**
 - [SixNG](https://github.com/holdmysocks/SixNG) and [OpenRage](https://github.com/ragetools/openrage): they read and patch GTA VI's archives
 - [Python 3.11 or newer](https://www.python.org/downloads/), [Git](https://git-scm.com/downloads) and the [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - `radadec.exe` from [RadA-Decoder](https://github.com/GhostScissors/RadA-Decoder/releases), for the music. Newer Fortnite music is in a format that only this tool opens
