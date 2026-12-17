@@ -2,8 +2,6 @@
 
 Hold a button, pick an emote, dance. The wheel plays Fortnite's dances with their music on your character in GTA VI (the Xbox Series version, run on PC), and nearby people can join in.
 
-This repository holds **only source code**. There are no animations, music, icons or game files in it: the scripts convert the emotes out of **your own Fortnite install** and put them into **your own copy of GTA VI**.
-
 ## Controls
 
 | | Controller | Keyboard |
