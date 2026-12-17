@@ -14,7 +14,7 @@ Hold a button, pick an emote, dance. The wheel plays Fortnite's dances with thei
 | Nearby people join in | R3 | # |
 | Only nearby people dance | | ] |
 
-Some emotes (Get Griddy, TV Off, ...) keep going while you walk forward.
+Credit to @ponyraee on twitter for the animations of the 2 included scrapped emotes
 
 ## What you need
 
