@@ -1,4 +1,4 @@
-"""work/emotes + the dances -> the finished VISE script with its pictures and music: build_wheel.py [folder]   (default: <VODKA>/scripts)"""
+"""work/emotes + the dances -> the finished VISE script with its pictures and music: build_wheel.py [folder]   (default: the scripts folder of your launcher)"""
 import hashlib, json, os, shutil, sys
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(H, '..', 'converter'), H]
 import config, make_art, textsheet

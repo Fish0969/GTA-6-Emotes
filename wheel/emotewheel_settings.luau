@@ -32,7 +32,7 @@ return [==[
 ;  GOOD TO KNOW:
 ;   - The press that opens the wheel still reaches the game (D-pad Up also takes the phone out), so pick a button whose
 ;     quick press does little on foot.
-;   - If a bind doesn't react, look for the line "emotewheel: binds" in vise.log in the VODKA folder: it shows what was read.
+;   - If a bind doesn't react, look for the line "emotewheel: binds" in vise.log in your launcher's folder: it shows what was read.
 
 [General]
 ; Music=ON plays each emote's music, Music=OFF dances without music

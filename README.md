@@ -1,6 +1,6 @@
 # Fortnite emote wheel for GTA VI
 
-Hold a button, pick an emote, dance. The wheel plays Fortnite's dances with their music on your character in GTA VI (the Xbox Series version, run on PC through VODKA), and nearby people can join in.
+Hold a button, pick an emote, dance. The wheel plays Fortnite's dances with their music on your character in GTA VI (the Xbox Series version, run on PC), and nearby people can join in.
 
 This repository holds **only source code**. There are no animations, music, icons or game files in it: the scripts convert the emotes out of **your own Fortnite install** and put them into **your own copy of GTA VI**.
 
@@ -22,8 +22,8 @@ Some emotes (Get Griddy, TV Off, ...) keep going while you walk forward.
 
 - Windows, about 15 GB of free space
 - Fortnite, installed and up to date
-- GTA VI running through [VODKA](https://github.com/skuza-oss/vodka)
-- [VISE](https://github.com/letilav0/VISE), the script loader, installed into the VODKA folder
+- GTA VI running on PC. Any launcher that VISE works with is fine: [VODKA](https://github.com/skuza-oss/vodka), larp, victory, aura and about 40 others
+- [VISE](https://github.com/letilav0/VISE), the script loader, installed into the folder of your launcher
 - [SixNG](https://github.com/holdmysocks/SixNG) and [OpenRage](https://github.com/ragetools/openrage): they read and patch GTA VI's archives
 - [Python 3.11 or newer](https://www.python.org/downloads/), [Git](https://git-scm.com/downloads) and the [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - `radadec.exe` from [RadA-Decoder](https://github.com/GhostScissors/RadA-Decoder/releases), for the music. Newer Fortnite music is in a format that only this tool opens
@@ -53,7 +53,7 @@ Copy `config.example.json` to `config.json` and fill in your folders. Write ever
 | `use_fmodel` | `yes`: use FModel's keys, mappings and decoders when the links don't answer |
 | `streamed_files` | `no` is right for nearly all emotes. `yes` also reads the files Fortnite streams from the internet; the first start then takes many minutes |
 | `gta6` | The folder with `game_scarlett_master.exe` and `anim.rpf` |
-| `vodka` | The folder with `vodka.exe` |
+| `launcher` | The folder of your launcher, where you installed VISE (the one with `vise_core.dll` in it) |
 | `sixng`, `openrage` | The path of `sixng.exe` and `openrage-cli.exe` |
 | `font` | Empty: Fortnite's own font, taken from your install. Or the path of any other .ttf / .otf |
 | `work` | Where converted files go |
@@ -101,7 +101,7 @@ python emotes.py install
 
 ## Settings
 
-Open `scripts\lib\emotewheel_settings.luau` in the VODKA folder with Notepad. Everything is explained in the file. Restart the game after saving it.
+Open `scripts\lib\emotewheel_settings.luau` in your launcher's folder with Notepad. Everything is explained in the file. Restart the game after saving it.
 
 - other buttons and keys for everything, with PlayStation or Xbox names
 - two-button combos (`Open=DPAD_DOWN+A`) and sequences (`Open=DPAD_RIGHT>DPAD_UP`)
@@ -132,8 +132,8 @@ GTA VI has no free slots for new animations that a script could use, so the danc
 
 ## Good to know
 
-- **Story mode only.** Don't take changed game files online.
 - **Props are not included.** The script can show objects in your hands (`wheel/props.json`), but Fortnite's props need models built into the game's archives, and that part isn't here.
+- **Works together with the Spider-Man web shooters.** Both mods keep their animations in the folder `fortnite_mods` next to the game, so you can install and uninstall them in any order.
 - **After a Fortnite update** the exporter may stop working until the keys and mappings are out, usually within hours. If it still fails, get a newer CUE4Parse: `exporter\setup.ps1 -Commit master`
 - **After a GTA VI update** delete `work\sixng`, `work\data` and `work\skeleton.glb`, then run `setup` and convert the emotes again.
 
@@ -143,7 +143,7 @@ GTA VI has no free slots for new animations that a script could use, so the danc
 | `nothing could be opened` | The keys are older than your Fortnite. Wait for the new ones, or update Fortnite |
 | `conversion from RADA failed` | `radadec.exe` is missing in `work\tools` |
 | `NO SLOT` | The emote is too long for the dance clips that are still free |
-| The wheel doesn't open | Look for lines with `emotewheel` in `vise.log` in the VODKA folder |
+| The wheel doesn't open | Look for lines with `emotewheel` in `vise.log` in your launcher's folder |
 
 Set the environment variable `EMOTE_DEBUG` to `1` to see the exporter's full error messages.
 

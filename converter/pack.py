@@ -111,9 +111,9 @@ if __name__=='__main__':
     if redo: MARGIN=.04                                       # pack.py --redo a b = new slots for these, everything else kept
     with mp.Pool(6) as p: S=dict(p.imap_unordered(_src,ids))
     bad={i:v for i,v in S.items() if isinstance(v,str)}; print('sources',len(S)-len(bad),'bad',bad,round(time.time()-t0)); os.makedirs(config.data('bodies'),exist_ok=True)
-    f=open(config.original(),'rb'); slots=[]
+    f=open(config.original(),'rb'); slots=[]; taken=config.taken()
     for s in json.load(open(config.data('slots.json'))):
-        if any(c['missing'] for c in s['clips']) or s['hash'] in BAD: continue
+        if any(c['missing'] for c in s['clips']) or s['hash'] in BAD or 'anim/ingame/ambient/scenarios/clip_stand/hash_'+s['hash'][2:] in taken: continue
         A=s['anims']; g={tuple(sorted(c['anims'])) for c in s['clips']}
         k=max((sum(1 for c in s['clips'] if tuple(sorted(c['anims']))==x),sum(A[i][3] for i in set(x))) for x in g); slots.append((k[1],k[0],s))
     slots.sort(key=lambda x:x[0]); out={k:v for k,v in json.load(open(LIST)).items() if k not in ids} if redo else {}; used={v['dict'] for v in out.values()}

@@ -374,7 +374,7 @@ local function crowdTick()
 end
 
 -- ---- input ----
--- The controller goes through VODKA to the game, VISE's own pad reader sees none ("connected false") -> read the
+-- The controller goes through the launcher to the game, VISE's own pad reader sees none ("connected false") -> read the
 -- game's controls: PAD::IS_CONTROL_PRESSED(0, hash) with the hashes VISE's ui_kit_game uses (game menu / script pad /
 -- frontend families), axes with PAD::GET_CONTROL_NORMAL.
 local PAD = {} -- button -> the controls it shows up as (menu, script and frontend family)

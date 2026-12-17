@@ -6,7 +6,7 @@
   "use_fmodel": "yes",
   "streamed_files": "no",
   "gta6": "C:\\GTA VI",
-  "vodka": "C:\\vodka-win64",
+  "launcher": "C:\\vodka-win64",
   "sixng": "C:\\tools\\sixng\\sixng.exe",
   "openrage": "C:\\tools\\openrage\\openrage-cli.exe",
   "font": "",
