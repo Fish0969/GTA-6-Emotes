@@ -18,6 +18,7 @@ This is a fork of [dreddsy/GTA-6-Emotes](https://github.com/dreddsy/GTA-6-Emotes
 
 - While the wheel is open, the right stick picks and the camera stays still, and the game is not slowed down.
 - Walking emotes have an arrow next to their icon. Hold forward to walk with them, let go to dance on the spot. Any other direction stops them.
+- `Open2` in the settings is a second button that opens the wheel as well (off at first).
 - Every button can be changed in `scripts\lib\emotewheel_settings.luau` in your launcher's folder (open it with Notepad, restart the game after saving). You can also set combos (`Open=DPAD_DOWN+A`), sequences (`Open=DPAD_RIGHT>DPAD_UP`), music on or off, volume, dance speed, and how many people join in and from how far.
 
 ## What you need

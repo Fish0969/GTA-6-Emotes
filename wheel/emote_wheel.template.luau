@@ -473,7 +473,7 @@ do
     local told = {}
     for _, d in ipairs({ { "pad", CFG.controller, true, { Open = "DPAD_LEFT", PagePrev = "LB", PageNext = "RB", NpcSync = "RS" } }, { "key", CFG.keyboard, false, { Open = "Z", PagePrev = "Q", PageNext = "E", NpcSync = "#", NpcOnly = "]", Stop = "X" } } }) do
         BIND[d[1]] = {}
-        for _, k in ipairs({ "Open", "PagePrev", "PageNext", "PagePrev2", "PageNext2", "NpcSync", "NpcOnly", "Stop" }) do
+        for _, k in ipairs({ "Open", "Open2", "PagePrev", "PageNext", "PagePrev2", "PageNext2", "NpcSync", "NpcOnly", "Stop" }) do
             local b = readBind(d[2], k, d[4][k] or "NONE", d[3]); BIND[d[1]][k] = b
             if b then local n = {}; for i, x in ipairs(b) do n[i] = x[1] end; told[#told + 1] = d[1] .. " " .. k .. "=" .. table.concat(n, b.kind == "seq" and ">" or "+") end
         end
@@ -552,7 +552,7 @@ local function bindTick(b) -- once per tick and bind: b.on = held, b.just = this
         b.on = last and (was or (rise and all))
     else
         local first = held(b, 1); if first and not b.first then b.till = nowMs() + SET.combo end; b.first = first
-        local wait = b.till and nowMs() < b.till; if b == BIND.pad.Open or b == BIND.key.Open then if wait and not last then prompt = b elseif prompt == b then prompt = nil end end
+        local wait = b.till and nowMs() < b.till; if b == BIND.pad.Open or b == BIND.key.Open or b == BIND.pad.Open2 or b == BIND.key.Open2 then if wait and not last then prompt = b elseif prompt == b then prompt = nil end end
         b.on = last and (was or (rise and wait)); if b.on then b.till = nil end
     end
     b.just = b.on and not was
@@ -560,8 +560,10 @@ end
 local function bindsTick() for _, d in pairs(BIND) do for _, b in pairs(d) do bindTick(b) end end end
 local function pressedNow(k) local a, b = BIND.pad[k], BIND.key[k]; return a and a.just or b and b.just or false end
 local function wheelKeyDown()
-    if BIND.key.Open and BIND.key.Open.on then W.padMode = false; return true end
-    if BIND.pad.Open and BIND.pad.Open.on then W.padMode = true; return true end
+    for _, k in ipairs({ "Open", "Open2" }) do -- a second button can open the wheel too
+        if BIND.key[k] and BIND.key[k].on then W.padMode = false; return true end
+        if BIND.pad[k] and BIND.pad[k].on then W.padMode = true; return true end
+    end
     return false
 end
 local stickLogged = false

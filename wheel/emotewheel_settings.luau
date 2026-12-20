@@ -51,6 +51,8 @@ NpcStoryPeds=ON
 
 [Controller]
 Open=DPAD_LEFT
+; a second button that opens the wheel as well
+Open2=NONE
 PagePrev=LB
 PageNext=RB
 ; a second pair of page buttons
@@ -63,6 +65,7 @@ Stop=NONE
 
 [Keyboard]
 Open=Z
+Open2=NONE
 PagePrev=Q
 PageNext=E
 PagePrev2=NONE
