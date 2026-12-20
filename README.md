@@ -1,36 +1,36 @@
-# Fortnite emote wheel for GTA VI
+# Fortnite emote wheel for GTA VI (extended)
 
 Hold a button, pick an emote, dance. The wheel plays Fortnite's dances with their music on your character in GTA VI (the Xbox Series version, run on PC), and nearby people can join in.
+
+This is a fork of [dreddsy/GTA-6-Emotes](https://github.com/dreddsy/GTA-6-Emotes). It keeps the 233 emotes of release 1.1.0 and adds hundreds more behind them. What is different is listed [below](#what-this-fork-changes).
 
 ## Controls
 
 | | Controller | Keyboard |
 |---|---|---|
 | Open the wheel | hold D-pad left | hold Z |
-| Pick | left stick | mouse, WASD or 1-8 |
-| Turn the page | LB / RB | Q / E |
+| Pick | **right stick** | mouse, WASD or 1-8 |
+| Turn the page | LB / RB (L1 / R1) | Q / E |
 | Start | let go | let go |
 | Stop | walk away | walk away or X |
-| Nearby people join in | R3 | # |
+| Nearby people join in | R3 | # (UK layout) |
 | Only nearby people dance | | ] |
 
-Credit to @ponyraee on twitter for the animations of the 2 included scrapped emotes 7 rings and tunak tunak tun
+- While the wheel is open, the right stick picks and the camera stays still, and the game is not slowed down.
+- Walking emotes have an arrow next to their icon. Hold forward to walk with them, let go to dance on the spot. Any other direction stops them.
+- Every button can be changed in `scripts\lib\emotewheel_settings.luau` in your launcher's folder (open it with Notepad, restart the game after saving). You can also set combos (`Open=DPAD_DOWN+A`), sequences (`Open=DPAD_RIGHT>DPAD_UP`), music on or off, volume, dance speed, and how many people join in and from how far.
 
 ## What you need
 
-- GTA VI running on PC. Any launcher that VISE works with is fine: [VODKA](https://github.com/skuza-oss/vodka), larp, victory, aura and about 40 others
-- [VISE](https://github.com/letilav0/VISE), the script loader, installed into the folder of your launcher
+- GTA VI running on PC, with a launcher that [VISE](https://github.com/letilav0/VISE) works with ([VODKA](https://github.com/skuza-oss/vodka), larp, victory, aura and about 40 others), and VISE installed into the launcher's folder
+- Fortnite installed (the dances and their music are read out of your own copy, nothing of it is in this repository)
+- [Python 3.11 or newer](https://www.python.org/downloads/), [Git](https://git-scm.com/downloads) and a [.NET SDK](https://dotnet.microsoft.com/download), version 10 or newer
+- [SixNG](https://github.com/holdmysocks/SixNG) and [OpenRage](https://github.com/ragetools/openrage) (`openrage-cli.exe` with its `gta6_names` folder next to it)
+- `radadec.exe` from [RadA-Decoder](https://github.com/GhostScissors/RadA-Decoder/releases), for the music
+- About 10 GB free: the untouched `anim.rpf` is kept as `anim.rpf.orig` (4.4 GB), and the converted music takes another 2 to 5 GB
 
+## Build and install
 
-## Set it up
-**Extract the zip in any folder and run the install.cmd (read the included readme.txt if theres any confusion)** 
-
-## Building it yourself
-**Requirements:**
-- [SixNG](https://github.com/holdmysocks/SixNG) and [OpenRage](https://github.com/ragetools/openrage): they read and patch GTA VI's archives
-- [Python 3.11 or newer](https://www.python.org/downloads/), [Git](https://git-scm.com/downloads) and the [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- `radadec.exe` from [RadA-Decoder](https://github.com/GhostScissors/RadA-Decoder/releases), for the music. Newer Fortnite music is in a format that only this tool opens
-- Recommended: [FModel](https://github.com/4sval/FModel) ([fmodel.app](https://fmodel.app)), see below
 **1. Get the code and build the exporter**
 
 ```powershell
@@ -38,119 +38,67 @@ pip install -r requirements.txt
 powershell -ExecutionPolicy Bypass -File exporter\setup.ps1
 ```
 
-`setup.ps1` downloads [CUE4Parse](https://github.com/FabianFG/CUE4Parse), the library FModel is built on, and compiles the exporter.
-
-**2. Tell it where everything is**
-
-Copy `config.example.json` to `config.json` and fill in your folders. Write every `\` twice.
+**2. Settings.** Copy `config.example.json` to `config.json` and fill in your folders. Write every `\` twice.
 
 | Setting | What goes in |
 |---|---|
-| `fortnite` | **The link to your Fortnite install**: the folder `...\Fortnite\FortniteGame\Content\Paks`. Not sure where it is? Epic Games Launcher > Library > the three dots on Fortnite > Manage > the folder icon next to Installation, then go into `FortniteGame\Content\Paks` |
-| `unreal_version` | Unreal version of the current Fortnite. `GAME_UE6_0` at the moment |
-| `aes_url` | Where the keys come from (next section) |
-| `mappings_url` | Where the mappings come from (next section) |
-| `use_fmodel` | `yes`: use FModel's keys, mappings and decoders when the links don't answer |
-| `streamed_files` | `no` is right for nearly all emotes. `yes` also reads the files Fortnite streams from the internet; the first start then takes many minutes |
-| `gta6` | The folder with `game_scarlett_master.exe` and `anim.rpf` |
-| `launcher` | The folder of your launcher, where you installed VISE (the one with `vise_core.dll` in it) |
-| `sixng`, `openrage` | The path of `sixng.exe` and `openrage-cli.exe` |
-| `font` | Empty: Fortnite's own font, taken from your install. Or the path of any other .ttf / .otf |
-| `work` | Where converted files go |
+| `fortnite` | `...\Fortnite\FortniteGame\Content\Paks` |
+| `gta6` | the folder with `game_scarlett_master.exe` and `anim.rpf` |
+| `launcher` | your launcher's folder (the one with `vise_core.dll`) |
+| `sixng`, `openrage` | the paths of `sixng.exe` and `openrage-cli.exe` |
+| `work` | where converted files go (a few GB) |
 
-**3. Put `radadec.exe` into `work\tools`** (make the folder if it isn't there). If you have FModel and can play Fortnite sounds in it, you can skip this: its copy is found by itself.
+The other settings (`unreal_version`, `aes_url`, `mappings_url` ...) are explained in [the original README](https://github.com/dreddsy/GTA-6-Emotes#readme). Put `radadec.exe` into `work\tools`.
 
-**4. Read your copy of GTA VI** (once, 5 to 10 minutes)
+**3. Read your copy of GTA VI** (once, about 10 minutes): `python emotes.py setup`
+
+**4. If you already have release 1.1.0 installed**, take its 233 emotes over, so the new ones go behind them and nothing of the old wheel is lost:
 
 ```powershell
-python emotes.py setup
+python emotes.py adopt "C:\path\to\the extracted\EmoteWheel-GTA6"
 ```
 
-## Keys and mappings
-
-Fortnite's files are encrypted, and their layout changes with every update. To open them you need two things:
-
-- **AES keys**, which unlock the files: <https://uedb.dev/svc/api/v1/fortnite/aes>
-- **Mappings** (`.usmap`), which describe the layout: <https://uedb.dev/svc/api/v1/fortnite/mappings>
-
-These are the same addresses FModel gets them from. The exporter downloads both by itself every time it starts, so there is nothing to copy by hand and it works **without FModel**. If an address ever changes, put the new one into `config.json`; the answer has to look like this:
-
-```text
-keys:      { "mainKey": "0x...", "dynamicKeys": [ { "guid": "...", "key": "0x..." } ] }
-mappings:  { "mappings": { "ZStandard": "https://.../name.usmap" } }
-```
-
-**FModel is still recommended.** It lets you browse Fortnite's files, find emote ids and look at an animation before you convert it. It is also the fallback: if the links are down, the exporter uses the keys and mappings FModel saved last time.
-
-## Add emotes
-
-Every emote has an id such as `EID_Floss`. [emotes.txt](emotes.txt) lists about 200 that work. In FModel you find them under `Athena/Items/Cosmetics/Dances`, or search by name:
+**5. Add emotes.** Fortnite's names and ids, one emote per line, with a tag that says whether it is a dance:
 
 ```powershell
-exporter\bin\Release\net10.0\FortniteExport.exe find floss
+exporter\bin\Release\net10.0\FortniteExport.exe list > emotes.tsv
+python emotes.py add EID_Floss EID_JubiSlide
+python emotes.py add @emotes.txt
 ```
 
-Convert some, then install them with the game closed:
+`emotes.txt` lists the ids that are known to work. The ones you add later go behind the ones you have.
 
-```powershell
-python emotes.py add EID_Floss EID_MustardRocket
-python emotes.py install
-```
+**6. Install, with the game closed:** `python emotes.py install`. The script and its files go into your launcher's `scripts` folder, and the dances into `anim.rpf`. A dance that the game's own packing can't fit back into its place is left out, with a line that names it.
 
-`python emotes.py add @emotes.txt` converts the whole list. That takes a few hours. Emotes you add later go behind the ones you have.
+**Or all of it in one go:** run `BUILD.cmd`. It downloads SixNG, OpenRage and RadA-Decoder into `tools\bin`, asks for your GTA VI and launcher folders, then reads the game, converts everything in `emotes.txt` and installs it (one to two hours).
 
-## Settings
+**Undo:** `python emotes.py uninstall` puts the untouched `anim.rpf` back and removes the wheel. Run it before you update the game.
 
-Open `scripts\lib\emotewheel_settings.luau` in your launcher's folder with Notepad. Everything is explained in the file. Restart the game after saving it.
+## What this fork changes
 
-- other buttons and keys for everything, with PlayStation or Xbox names
-- two-button combos (`Open=DPAD_DOWN+A`) and sequences (`Open=DPAD_RIGHT>DPAD_UP`)
-- music on or off, volume
-- dance speed, for all emotes or just one
-- how many people join in, from how far, and whether story characters do
-
-## Undo
-
-```powershell
-python emotes.py uninstall
-```
-
-`install` keeps your untouched archive as `anim.rpf.orig` (another 4.4 GB), and `uninstall` puts it back. Don't delete that file. Run `uninstall` before you update the game.
-
-## How it works
-
-| Folder | What it does |
-|---|---|
-| `exporter` | C#. Finds an emote in Fortnite and writes its animation, montage, icon and sounds |
-| `converter` | Python. Moves the animation onto GTA VI's skeleton, encodes it the way the game does, and writes it into one of the game's own dance clips without changing the size of anything |
-| `wheel` | The Luau script for VISE, its artwork and the builder |
-| `tests` | Plays the finished wheel script against a fake game, no GTA needed |
-
-GTA VI has no free slots for new animations that a script could use, so the dances **replace dances of the people in the game**. Some passers-by will floss.
-
-`converter\verify.py` runs the game's own decoding steps on every frame of every dance. A mistake there crashes the game, so `add` stops if it finds one.
+- **Many more emotes.** The wheel's list is split over several files in `scripts\lib` (`emotewheel_list1.luau` ...), because VISE loads no script over 256 KB. The texts are in `emotewheel_texts.luau`.
+- **More room for dances.** Besides the dances of people standing (`clip_stand`) the dances of people leaning on a bar or a railing (`clip_lean`) are used as well.
+- **Dances that find no room** are tried again:
+  1. starting with their loop (no intro);
+  2. on the spot (no walking);
+  3. at 15 frames a second instead of 30, which is about half the size.
+- **`adopt`** takes over the emotes of an installed release: dances, icons, music, faces and props.
+- **Exporter**: `export` takes many ids at once, and Fortnite is opened only once for all of them. `list` writes every emote with its name and tags. Names with accents come out right.
+- **Controller**: the right stick picks on the wheel, the left stick stays free, and the game does not slow down while the wheel is open.
+- **Faces and better NPC sync** of release 1.1.0 are in the template.
 
 ## Good to know
 
-- **Props are not included.** The script can show objects in your hands (`wheel/props.json`), but Fortnite's props need models built into the game's archives, and that part isn't here.
-- **Works together with the Spider-Man web shooters.** Both mods keep their animations in the folder `fortnite_mods` next to the game, so you can install and uninstall them in any order.
-- **After a Fortnite update** the exporter may stop working until the keys and mappings are out, usually within hours. If it still fails, get a newer CUE4Parse: `exporter\setup.ps1 -Commit master`
-- **After a GTA VI update** delete `work\sixng`, `work\data` and `work\skeleton.glb`, then run `setup` and convert the emotes again.
-
-| Problem | Try this |
-|---|---|
-| `no Fortnite files in ...` | The path in `fortnite` has to end in `Content\Paks`, with every `\` written twice |
-| `nothing could be opened` | The keys are older than your Fortnite. Wait for the new ones, or update Fortnite |
-| `conversion from RADA failed` | `radadec.exe` is missing in `work\tools` |
-| `NO SLOT` | The emote is too long for the dance clips that are still free |
-| The wheel doesn't open | Look for lines with `emotewheel` in `vise.log` in your launcher's folder |
-
-Set the environment variable `EMOTE_DEBUG` to `1` to see the exporter's full error messages.
+- GTA VI has no free places for new animations, so the dances **replace the dances of people in the game**. Dancers in clubs and people leaning at a bar may do Fortnite emotes.
+- Only the emotes taken over from release 1.1.0 have their props (the taco, the trombone ...). The added ones are danced without props.
+- Some emotes play at 15 frames a second (see above). They look a little less smooth.
+- If something goes wrong, the log is `vise.log` in your launcher's folder. Look for lines with `emotewheel`.
+- After a GTA VI update, delete `work\sixng`, `work\data` and `work\skeleton.glb`, then run `setup` and convert the emotes again.
 
 ## Licence and credits
 
-The code is under the [GNU GPL v3](LICENSE). `converter/zcd.py` is a Python port of the animation reader in [SixNG](https://github.com/holdmysocks/SixNG) (GPL-3.0).
+The code is under the [GNU GPL v3](LICENSE), like the original. `converter/zcd.py` is a Python port of the animation reader in [SixNG](https://github.com/holdmysocks/SixNG) (GPL-3.0).
 
-Thanks to the people behind CUE4Parse, FModel, SixNG, OpenRage, VISE, VODKA, RadA-Decoder and [vgmstream](https://github.com/vgmstream/vgmstream).
+All the work this is built on is by [dreddsy](https://github.com/dreddsy) and the people behind CUE4Parse, FModel, SixNG, OpenRage, VISE, VODKA, RadA-Decoder and vgmstream. Credit to @ponyraee on Twitter for the animations of the two scrapped emotes 7 Rings and Tunak Tunak Tun.
 
-Not affiliated with Epic Games or Rockstar Games. Fortnite and its emotes belong to Epic Games, Grand Theft Auto VI belongs to Rockstar Games. Please don't share converted emotes, music or game files.
+Not affiliated with Epic Games or Rockstar Games. Fortnite, its emotes and their music belong to Epic Games and the music's owners, Grand Theft Auto VI belongs to Rockstar Games. This repository has no game files, converted emotes or music in it. Please don't share them.

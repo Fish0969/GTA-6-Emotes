@@ -30,6 +30,8 @@ def original(): return ORIG if os.path.exists(ORIG) else ANIM     # anim.rpf.ori
 for d in (SRC, NEW, DATA, MUSIC, SIXNG_WORK): os.makedirs(d, exist_ok=True)
 def data(n): return os.path.join(DATA, n)
 def info(i): return dict(l.split('=', 1) for l in open(os.path.join(NEW, i, 'info.txt'), encoding='utf-8').read().splitlines() if '=' in l)
+def setinfo(i, **kv):
+    d = {**info(i), **{k: str(v) for k, v in kv.items()}}; open(os.path.join(NEW, i, 'info.txt'), 'w', encoding='utf-8').write(''.join(f'{k}={v}\n' for k, v in d.items() if v != ''))
 def running(): # game archives may only be changed while the game is closed, whatever launcher runs it
     if not os.path.exists(ANIM): return False
     try: os.rename(ANIM, ANIM); return False      # Windows refuses this while a program has the file open

@@ -1,0 +1,9 @@
+# your own settings and everything that is made out of your games
+config.json
+work/
+# built by exporter/setup.ps1
+exporter/CUE4Parse/
+exporter/native/
+exporter/bin/
+exporter/obj/
+__pycache__/

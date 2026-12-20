@@ -7,9 +7,10 @@ X=lambda n:os.path.join(config.SIXNG_WORK,'index',n)
 sixng('index','anim','packs',ok=lambda:not(os.path.exists(X('anim.json')) and os.path.exists(X('packs.json'))))
 sixng('clips','--limit','1',ok=lambda:not os.path.exists(X('anim.clipdicts.json')))
 sixng('outfit','player_story000_00','-o',config.SKEL,ok=lambda:not os.path.exists(config.SKEL))
-f=config.data('clip_stand.json')
-if not os.path.exists(f):
-    print('OpenRage list ...',flush=True); r=subprocess.run([config.OPENRAGE,'rpf9','list',config.original(),'anim/ingame/ambient/scenarios/clip_stand','--json','--exe',config.EXE],capture_output=True,text=True,encoding='utf-8'); t=r.stdout; assert '[' in t,r.stderr[-400:]
+for d in slots.FOLDERS:
+    f=config.data(d+'.json')
+    if os.path.exists(f): continue
+    print('OpenRage list',d,'...',flush=True); r=subprocess.run([config.OPENRAGE,'rpf9','list',config.original(),'anim/ingame/ambient/scenarios/'+d,'--json','--exe',config.EXE],capture_output=True,text=True,encoding='utf-8'); t=r.stdout; assert '[' in t,r.stderr[-400:]
     open(f,'w',encoding='utf-8').write(t[t.index('['):])
 if not os.path.exists(config.data('slots.json')): slots.survey()
 if not os.path.exists(config.BURBANK): # Fortnite's font for the texts of the wheel (without it: Impact)

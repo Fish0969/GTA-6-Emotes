@@ -1,14 +1,15 @@
 -- GTA VI Fortnite emote wheel (VISE Luau script). Generated file, edit the template instead.
--- Controller: hold D-pad LEFT = wheel, left stick = pick, LB/RB = page, release = start, moving = stop (read through the game's controls).
+-- Controller: hold D-pad LEFT = wheel, right stick = pick, LB/RB = page, release = start, moving = stop (read through the game's controls).
 -- Keyboard:   hold Z = wheel, W/A/S/D or arrows (two at once = diagonals) or 1-8 = pick, Q/E = page, release = start, X = stop.
 -- Walking emotes: hold forward while one plays = walk with it, let go = dance on the spot, any other direction = stop.
 -- NPC sync: # on the keyboard, R3 on the controller = nearby people join in; again while only they dance = stop.
 -- NPCs only: ] on the keyboard = nearby people do the emote without the player (the last one played, or the one picked while
 -- the wheel is open); again = stop.
 
-local EMOTES = {
---EMOTES--
-}
+local EMOTES = {}
+for _, f in ipairs({ --LISTS-- }) do -- several files: VISE loads no script over 256 KB
+    for _, m in ipairs(require(f)) do EMOTES[#EMOTES + 1] = m end
+end
 
 local TRAVERSAL = true -- walking emotes keep going while you walk forward; false = walking cancels every emote
 local SLOTS = 8
@@ -94,7 +95,37 @@ local crowd = {}
 local function nowMs() return vise.time.clock() * 1000 end
 local function T() return (nowMs() - E.t0) * E.rate end -- E.rate = speed setting
 local function setT(t) E.t0 = nowMs() - t / E.rate end
+-- Faces (Hurt Knee, Giggity): clips with the game's own face controls in a vanilla face dictionary no script uses.
+local FACE = { dict = vise.joaat("face@face_human@marketing"), neutral = vise.joaat("mt_showgrill_normal") }
+local function faceOn(ped, part, phase)
+    if not E.m.face or not E.face then return end
+    if E.m.ms.loop and part ~= "intro" then return end -- looping dances: first run with the intro, then faceTick
+    if phase > 0.04 then return end -- a face clip always starts at its beginning: not for NPCs who join later or a resumed dance
+    call("PED::PLAY_FACIAL_ANIM", "h,u32,u32->", ped, vise.joaat(E.m.face), FACE.dict)
+end
+local function faceOff(ped) -- stopped halfway: relax
+    if not E or not E.m.face or not E.face or (E.m.ms.once and T() > E.m.ms.once - 300) then return end
+    call("PED::PLAY_FACIAL_ANIM", "h,u32,u32->", ped, FACE.neutral, FACE.dict)
+end
+-- The game plants the feet on the ground and bends the knees to match. Sitting and floor dances (m.free) lift the
+-- feet on purpose, so for those it is off while they run: 0 = off, 2 = normal.
+local function legs(ped, mode)
+    if E and E.m.free and ped then call("PED::SET_PED_LEG_IK_MODE", "h,i32->", ped, mode) end
+end
+-- a looping dance: the face clip of the loop once more every time the dance comes round
+local function faceTick()
+    if not E or not E.started or not E.face or not E.m.faceLoop then return end
+    local n = math.floor((T() - (E.m.ms.intro or 0)) / E.m.ms.loop)
+    if n < 0 then n = 0 end
+    if E.faceRun == nil then E.faceRun = n end
+    if n <= E.faceRun then return end
+    E.faceRun = n; local clip = vise.joaat(E.m.faceLoop)
+    local ped = E.me and playerPed(); if ped then call("PED::PLAY_FACIAL_ANIM", "h,u32,u32->", ped, clip, FACE.dict) end
+    for h in pairs(crowd) do call("PED::PLAY_FACIAL_ANIM", "h,u32,u32->", h, clip, FACE.dict) end
+end
 local function playOn(ped, part, phase, blend)
+    legs(ped, 0)
+    faceOn(ped, part, phase)
     call("TASK::PLAY_ENTITY_SCRIPTED_ANIM", "h,sbuf->", ped, animParams(E.dict, E.clip[part], { phase = phase, blend = blend, loop = part == "loop" or part == "move", rate = E.rate }))
 end
 -- which clip belongs to time t, and how far into it (0..1)
@@ -141,7 +172,7 @@ local function crowdCount() local n = 0; for _ in pairs(crowd) do n += 1 end; re
 local function releaseNpc(h)
     crowd[h] = nil
     if not call("ENTITY::DOES_ENTITY_EXIST", "h->b", h) then return end
-    if E then call("TASK::STOP_ANIM_TASK", "h,u32,u32,f32->", h, E.dict, E.clip[E.npcPart or "loop"] or 0, 0.25) end
+    if E then faceOff(h); legs(h, 2); call("TASK::STOP_ANIM_TASK", "h,u32,u32,f32->", h, E.dict, E.clip[E.npcPart or "loop"] or 0, 0.25) end
     call("PED::SET_PED_KEEP_TASK", "h,b->", h, false)
     call("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", h, false)
 end
@@ -152,6 +183,7 @@ local function endEmote(why)
     log("stop " .. E.m.name .. " (" .. why .. ")")
     if E.me and E.started then
         local ped = playerPed()
+        if ped then faceOff(ped); legs(ped, 2) end
         if ped and E.part and E.clip[E.part] then call("TASK::STOP_ANIM_TASK", "h,u32,u32,f32->", ped, E.dict, E.clip[E.part], 0.25) end
     end
     releaseCrowd(); stopMusic(); E = nil
@@ -161,7 +193,7 @@ local function stopEmote(why)
     if not E then return end
     if E.me and E.started and next(crowd) then
         local ped = playerPed()
-        if ped then call("TASK::STOP_ANIM_TASK", "h,u32,u32,f32->", ped, E.dict, E.clip[E.part], 0.25) end
+        if ped then faceOff(ped); legs(ped, 2); call("TASK::STOP_ANIM_TASK", "h,u32,u32,f32->", ped, E.dict, E.clip[E.part], 0.25) end
         E.me = false; E.moving = false
         log("player stopped (" .. why .. "), " .. crowdCount() .. " NPCs keep dancing")
     else endEmote(why) end
@@ -194,6 +226,13 @@ end
 local function animTick()
     if not E then return end
     if not E.started then
+        if E.m.face and not E.face then -- the face has up to 1.5 s to load, then the dance starts without it
+            E.face = call("STREAMING::HAS_ANIM_DICT_LOADED", "u32->b", FACE.dict)
+            if not E.face then
+                call("STREAMING::REQUEST_ANIM_DICT", "u32->", FACE.dict)
+                if nowMs() - E.asked < 1500 then call("STREAMING::REQUEST_ANIM_DICT", "u32->", E.dict); return end
+            end
+        end
         if call("STREAMING::HAS_ANIM_DICT_LOADED", "u32->b", E.dict) then
             E.started = true; E.t0 = nowMs(); applyAll(0.3)
             if E.m.music.intro then playMusic("intro") elseif E.m.music.loop then playMusic("loop") end
@@ -202,7 +241,11 @@ local function animTick()
         else call("STREAMING::REQUEST_ANIM_DICT", "u32->", E.dict) end
         return
     end
-    local t = T()
+    local t = T(); faceTick()
+    if E.m.face and E.me and not E.faceLog and t > 700 then
+        E.faceLog = true
+        log(string.format("face: dictionary loaded %s, clip playing %s", tostring(E.face), tostring(E.face and call("ENTITY::IS_ENTITY_PLAYING_ANIM", "h,u32,u32,i32->b", playerPed(), FACE.dict, vise.joaat(E.m.face), 1))))
+    end
     if E.m.ms.once and t >= E.m.ms.once then endEmote("finished"); return end
     if E.part == "intro" and t >= E.m.ms.intro then applyAll(0.0); log("loop started") end
     if not E.me then
@@ -297,6 +340,20 @@ local function nearbyPeds()
     end
     return out
 end
+-- where the dance is right now: the player's own clip is the clock (it starts a moment after the order), else the time
+local function danceAt()
+    local part, ph = partAt(T())
+    if E.me and E.part == part then
+        local ped = playerPed(); local q = ped and call("ENTITY::GET_ENTITY_ANIM_CURRENT_TIME", "h,u32,u32->f32", ped, E.dict, E.clip[part])
+        if q and q > 0 then ph = q end
+    end
+    return part, ph
+end
+-- whatever the NPC is doing (sitting, phoning, smoking ...) ends this very moment, without its way out: else they start late
+local function cutShort(h)
+    call("TASK::CLEAR_PED_TASKS_IMMEDIATELY", "h,b,b->", h, false, true)
+    call("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", h, true)
+end
 local function addCrowd()
     local c, skip = {}, { far = 0, animal = 0, dead = 0, vehicle = 0, story = 0 }
     for _, h in ipairs(nearbyPeds()) do
@@ -313,15 +370,14 @@ local function addCrowd()
     end
     table.sort(c, function(a, b) return a[1] < b[1] end)
     local n = crowdCount(); local part, ph
-    if E.started then part, ph = partAt(T()) end
+    if E.started then part, ph = danceAt() end
     local added = 0
     for _, v in ipairs(c) do
         if n >= NPC_MAX then break end
         local h = v[2]; n += 1; added += 1
-        crowd[h] = { retry = 0, tries = 0 }
-        call("TASK::CLEAR_PED_TASKS", "h,b,b->", h, true, false)
-        call("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", h, true)
-        if part then playOn(h, part, ph, 0.3) end
+        crowd[h] = { retry = nowMs() + 250, tries = 0, sync = 0 }
+        cutShort(h)
+        if part then playOn(h, part, ph, 0.12) end
         call("PED::SET_PED_KEEP_TASK", "h,b->", h, true)
     end
     log(string.format("npc sync: %d added (skipped: %d beyond %d m, %d animals, %d dead, %d in vehicles, %d story characters)", added, skip.far, NPC_RADIUS, skip.animal, skip.dead, skip.vehicle, skip.story))
@@ -353,8 +409,10 @@ local function npcOnly(m)
 end
 local crowdAt = 0
 local function crowdTick()
-    if not E or not E.started or not next(crowd) or nowMs() - crowdAt < 500 then return end
+    if not E or not E.started or not next(crowd) or nowMs() - crowdAt < 250 then return end
     crowdAt = nowMs()
+    local clip, loops = E.clip[E.npcPart], E.npcPart == "loop"
+    local part, want = danceAt(); local dur = E.m.ms[part] or 1000
     for h, c in pairs(table.clone(crowd)) do
         local gone = not call("ENTITY::DOES_ENTITY_EXIST", "h->b", h) or call("ENTITY::IS_ENTITY_DEAD", "h->b", h)
         if not gone then
@@ -362,19 +420,24 @@ local function crowdTick()
             gone = not x or (x - W.px) ^ 2 + (y - W.py) ^ 2 + (z - W.pz) ^ 2 > 80 * 80
         end
         if gone then releaseNpc(h)
-        elseif nowMs() - E.partAt > 700 and nowMs() > c.retry and not call("ENTITY::IS_ENTITY_PLAYING_ANIM", "h,u32,u32,i32->b", h, E.dict, E.clip[E.npcPart], 3) then
-            c.tries += 1; c.retry = nowMs() + 1500
-            if c.tries > 12 then releaseNpc(h)
-            else
-                call("TASK::CLEAR_PED_TASKS", "h,b,b->", h, true, false)
-                local part, ph = partAt(T()); playOn(h, part, ph, 0.2)
+        elseif nowMs() - E.partAt > 300 and nowMs() > c.retry then
+            if not call("ENTITY::IS_ENTITY_PLAYING_ANIM", "h,u32,u32,i32->b", h, E.dict, clip, 3) then
+                c.tries += 1; c.retry = nowMs() + (c.tries < 4 and 300 or 1500)
+                if c.tries > 14 then releaseNpc(h) else cutShort(h); playOn(h, part, want, 0.1) end
+            elseif part == E.npcPart and nowMs() > c.sync then -- in step with the player? more than 0.1 s off = put right
+                local q = call("ENTITY::GET_ENTITY_ANIM_CURRENT_TIME", "h,u32,u32->f32", h, E.dict, clip)
+                local off = q and q - want or 0; if loops then off = (off + 0.5) % 1 - 0.5 end
+                if math.abs(off) * dur > 100 and want < 0.97 then
+                    c.sync = nowMs() + 1500; playOn(h, part, want, 0.15)
+                    if not c.told then c.told = true; log(string.format("npc sync: one was %.2f s off, put right", off * dur / 1000)) end
+                end
             end
         end
     end
 end
 
 -- ---- input ----
--- The controller goes through the launcher to the game, VISE's own pad reader sees none ("connected false") -> read the
+-- The controller goes through VODKA to the game, VISE's own pad reader sees none ("connected false") -> read the
 -- game's controls: PAD::IS_CONTROL_PRESSED(0, hash) with the hashes VISE's ui_kit_game uses (game menu / script pad /
 -- frontend families), axes with PAD::GET_CONTROL_NORMAL.
 local PAD = {} -- button -> the controls it shows up as (menu, script and frontend family)
@@ -423,7 +486,7 @@ local MOVE_LR, MOVE_UD = 0x4D8FB4C1, 0xFDA83190
 local LOOK_LR, LOOK_UD = vise.joaat("INPUT_LOOK_LR"), vise.joaat("INPUT_LOOK_UD")
 -- mouse: the look axes move a virtual pointer on the wheel (camera locked while the wheel is open)
 -- Mouse: VISE has no mouse API and the game's look controls read 0 here -> the wheel follows the CAMERA: how far
--- the mouse turned it since the wheel opened (yaw right = +x, pitch up = +y).
+-- the mouse turned it since the wheel opened (yaw right = +x, pitch up = +y), as the RDR2 wheel does.
 -- Three sources, whichever moved most since the wheel opened: gameplay camera, rendered camera, and the look controls
 -- added up. mouseDiag (one log line per keyboard wheel use) says what each of them did.
 local function rotOf(name)
@@ -502,9 +565,21 @@ local function wheelKeyDown()
     return false
 end
 local stickLogged = false
+-- the right stick shows up under several control families; the camera's own (LOOK) is off while the wheel is open
+local RIGHT_X = { vise.joaat("INPUT_SCRIPT_RIGHT_AXIS_X"), vise.joaat("INPUT_FRONTEND_RIGHT_AXIS_X"), LOOK_LR }
+local RIGHT_Y = { vise.joaat("INPUT_SCRIPT_RIGHT_AXIS_Y"), vise.joaat("INPUT_FRONTEND_RIGHT_AXIS_Y"), LOOK_UD }
+local function strongest(list)
+    local best = 0
+    for _, h in ipairs(list) do
+        for _, n in ipairs({ "PAD::GET_CONTROL_NORMAL", "PAD::GET_CONTROL_UNBOUND_NORMAL" }) do
+            local v = call(n, "i32,u32->f32", 0, h) or 0
+            if math.abs(v) > math.abs(best) then best = v end
+        end
+    end
+    return math.clamp(best, -1, 1)
+end
 local function pickFromStick()
-    local x = call("PAD::GET_CONTROL_NORMAL", "i32,u32->f32", 0, MOVE_LR) or 0
-    local y = -(call("PAD::GET_CONTROL_NORMAL", "i32,u32->f32", 0, MOVE_UD) or 0)
+    local x, y = strongest(RIGHT_X), -strongest(RIGHT_Y)
     if not stickLogged and (math.abs(x) > 0.3 or math.abs(y) > 0.3) then stickLogged = true; log(string.format("stick reads x %.2f y %.2f", x, y)) end
     if x * x + y * y < 0.35 then return end
     local a = math.deg(math.atan2(x, y)) -- 0 = up, clockwise
@@ -590,6 +665,9 @@ local function handsOff()
     elseif not W.offUntil then return
     elseif nowMs() > W.offUntil then W.offUntil = nil; return end
     for _, h in ipairs(HANDS_OFF) do call("PAD::DISABLE_CONTROL_ACTION", "i32,u32,b->", 0, h, true) end
+    if W.open and W.padMode then -- the right stick picks, so it does not turn the camera
+        for _, h in ipairs({ LOOK_LR, LOOK_UD }) do call("PAD::DISABLE_CONTROL_ACTION", "i32,u32,b->", 0, h, true) end
+    end
 end
 
 local function inputTick()
@@ -598,7 +676,6 @@ local function inputTick()
     if down and not W.open then
         W.open = true; W.npcPicked = false; W.sel = -1; W.lastSel = -1; W.vx = 0; W.vy = 0; W.cam0 = nil
         log("wheel opened (" .. (W.padMode and "controller" or "keyboard") .. ", page " .. (W.page + 1) .. ")")
-        call("MISC::SET_TIME_SCALE", "f32->", 0.3)
     elseif W.open and not down then
         W.open = false
         call("MISC::SET_TIME_SCALE", "f32->", 1.0)
@@ -607,9 +684,6 @@ local function inputTick()
         log("wheel closed, slot " .. W.sel .. " -> " .. (m and m.name or "nothing"))
         if W.npcPicked then m = nil end -- ] already gave it to the NPCs
         if m then startEmote(m)
-        elseif E and E.started then
-            -- slow motion held the clip back, the music kept going: put the dance back on the beat
-            applyAll(0.15)
         end
     end
     if W.open then
@@ -643,7 +717,7 @@ local function inputTick()
 end
 
 -- ---- props ----
--- Props (optional, wheel/props.json): objects of the game that an emote holds. Each one is created
+-- Fortnite's props sit in game models nobody misses (fortnite props patch: vases, trophies ...). Each one is created
 -- once after loading, placed at the hand every tick from the prop's own motion track while its emote runs, and hidden otherwise.
 -- h = model, bone, show/hide = ms, t = per clip part: base64 of i16 position*10000 xyz + quaternion*32767 xyzw at 30 Hz.
 local PROPS = require("emotewheel_data") -- scripts\lib\emotewheel_data.luau (VISE loads no script over 256 KB)
@@ -731,7 +805,6 @@ local function deleteProps()
     end
 end
 local function poolTick(ped)
-    if #pool.items == 0 then return end
     local c = nowMs()
     if pool.phase == "wait" then -- let the game settle first
         if c - pool.t0 > 4000 then pool.phase = "load"; pool.t0 = c; pool.asked = 0 end
@@ -934,11 +1007,9 @@ local function drawIcon(slot, x, y, size, alpha)
     image("emotewheel/" .. SHEETS[slot // (SHEET * SHEET) + 1], x - k % SHEET * size, y - k // SHEET * size, size * SHEET, size * SHEET, alpha)
     vise.ui.pop_clip_rect()
 end
--- Every text is a ready picture on a sheet (VISE's font loading dropped letters).
+-- Fortnite's font (Burbank Big Condensed Black): every text is a ready picture on a sheet (VISE's font loading dropped letters).
 local TEXTSHEETS = { --TEXTSHEETS-- }
-local TEXTS = { -- sheet, x, y, width; 64 px high
---TEXTS--
-}
+local TEXTS = require("emotewheel_texts") -- sheet, x, y, width; 64 px high
 local function text(x, y, s, size, alpha) -- centred at x, y
     local c = TEXTS[s]; if not c then return end
     local k = size / 46; local w, h = c[4] * k, 64 * k
@@ -981,6 +1052,9 @@ vise.ui.on_hud(function()
             local x, y = cx + math.sin(a) * r, cy - math.cos(a) * r
             local alpha = (k == W.sel) and 1 or 0.6
             drawIcon(m.slot, x - icon / 2, y - icon / 2 - 8, icon, alpha)
+            if TRAVERSAL and m.ms and m.ms.move then -- the arrow: you can walk with this one
+                local aw = icon * 0.5; image("emotewheel/walk.png", x + icon * 0.2, y - icon / 2 - 8 - aw * 0.12, aw, aw * 288 / 512, k == W.sel and 1 or 0.85)
+            end
             text(x, y + icon / 2 + vh * 0.004, m.caps, vh * 0.024, k == W.sel and 1 or 0.85)
         end
     end
@@ -988,7 +1062,7 @@ vise.ui.on_hud(function()
     local centre = m and m.caps or "CANCEL"
     text(cx, cy, centre, vh * (#centre > 18 and 0.025 or 0.036), 1)
     local b = W.padMode and BIND.pad or BIND.key; local y, k = cy + S / 2 + vh * 0.048, vh * 0.02
-    local hint = { W.padMode and "LEFT STICK: PICK" or "MOUSE / WASD / 1-8: PICK" }
+    local hint = { W.padMode and "RIGHT STICK: PICK" or "MOUSE / WASD / 1-8: PICK" }
     if pages > 1 and (b.PagePrev or b.PageNext) then names(hint, b.PagePrev, true); if b.PagePrev and b.PageNext then hint[#hint + 1] = "/" end; names(hint, b.PageNext, not b.PagePrev); hint[#hint + 1] = ": PAGE" end
     hint[#hint + 1] = GAP; hint[#hint + 1] = "RELEASE: PLAY"
     if b.NpcOnly then names(hint, b.NpcOnly, true); hint[#hint + 1] = ": NPCS ONLY" end

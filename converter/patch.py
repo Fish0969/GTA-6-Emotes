@@ -13,7 +13,11 @@ def check():
         if len(l)==1: bad.append(l[0]); print('DOES NOT FIT',l[0],[x[:160] for x in t][-3:]); return
         h=len(l)//2; fits(l[:h]); fits(l[h:])
     for i in range(0,len(ids),40): fits(ids[i:i+40])
-    print('checked',len(ids),'does not fit:',bad); return not bad
+    print('checked',len(ids),'does not fit:',bad)
+    if bad:   # left out: the game's own deflate packs these few a little worse than ours
+        for k in bad: del P[k]
+        json.dump(P,open(config.data('patchlist.json'),'w'),indent=1); print('left out, the others go in:',*bad)
+    return True
 def rebuild():
     mods=config.mods(); tree=os.path.join(config.WORK,'_tree'); shutil.rmtree(tree,ignore_errors=True)
     if not mods:
@@ -44,5 +48,6 @@ if __name__=='__main__':
         shutil.rmtree(home,ignore_errors=True)
         if '--install' in sys.argv:
             for v in mine().values(): p=os.path.join(home,*v['entry'].split('/')); os.makedirs(os.path.dirname(p),exist_ok=True); shutil.copy(config.data(v['body']),p)
+            if os.path.isdir(os.path.join(config.WORK,'extra')): shutil.copytree(os.path.join(config.WORK,'extra'),home,dirs_exist_ok=True)   # faces of an adopted release
         rebuild()
     else: sys.exit(not check())

@@ -21,7 +21,7 @@ for d in [os.path.join(config.NEW, e) for e in sorted(os.listdir(config.NEW))]:
     for w in ('intro.wav', 'loop.wav'):
         s = os.path.join(d, w)
         if os.path.exists(s) and (not os.path.exists(os.path.join(o, w)) or os.path.getsize(s) != os.path.getsize(os.path.join(o, w))): shutil.copy(s, os.path.join(o, w))
-    emotes.append(dict(id=e, slot=int(info['slot']), name=info.get('name', e), introMs=int(info.get('introMs', 0)), loops=info.get('loops', '1') == '1', speed=float(info.get('moveSpeed', 0)),
+    emotes.append(dict(id=e, slot=int(info['slot']), name=info.get('name', e), introMs=int(info.get('introMs', 0)), loops=info.get('loops', '1') == '1', more=''.join(f', {k} = "{info[k]}"' for k in ('face', 'faceLoop') if k in info) + (', free = true' if info.get('free') == '1' else ''), speed=float(info.get('moveSpeed', 0)),
                        intro=os.path.exists(os.path.join(d, 'intro.wav')), loop=os.path.exists(os.path.join(d, 'loop.wav'))))
 # order on the wheel = slot in info.txt (the order they were added in)
 emotes.sort(key=lambda m: m['slot'])
@@ -49,7 +49,7 @@ for i in MUSIC:
         if f.endswith('.opus') and f not in keep: os.remove(os.path.join(o, f))
     for f in keep:
         if not os.path.exists(os.path.join(o, f)) or os.path.getsize(os.path.join(o, f)) != os.path.getsize(os.path.join(src, f)): shutil.copy(os.path.join(src, f), os.path.join(o, f))
-rows = ',\n'.join(f'    {{ id = {q(m["id"])}, slot = {m["slot"]}, name = {q(m["name"])}, caps = {q(m["name"].upper())}, speed = {m["speed"]:g}{DANCE(m["id"])} }}' for m in emotes)
+ROWS = [f'    {{ id = {q(m["id"])}, slot = {m["slot"]}, name = {q(m["name"])}, caps = {q(m["name"].upper())}, speed = {m["speed"]:g}{m["more"]}{DANCE(m["id"])} }}' for m in emotes]
 PJ = os.path.join(H, 'props.json')  # optional, see README
 def PROP(p):
     s = [f'h = {q(p["h"])}']
@@ -61,13 +61,17 @@ prows = ',\n'.join(f'    {i} = {{ ' + ', '.join(PROP(p) for p in v) + ' }' for i
 BUTTONS = ['DPAD UP', 'DPAD DOWN', 'DPAD LEFT', 'DPAD RIGHT'] + 'LB RB LT RT LS RS L1 R1 L2 R2 L3 R3 A B X Y CROSS CIRCLE SQUARE TRIANGLE TOUCHPAD SHARE BACK SELECT VIEW'.split()
 KEYS = [chr(65 + k) for k in range(26)] + [str(k) for k in range(10)] + [f'F{k}' for k in range(1, 25)] + [f'NUMPAD{k}' for k in range(10)] + list("`-=[];'#,./\\") + \
     'TAB CAPSLOCK SHIFT LSHIFT RSHIFT CTRL LCTRL RCTRL ALT LALT RALT SPACE ENTER BACKSPACE INSERT DELETE HOME END PAGEUP PAGEDOWN UP DOWN LEFT RIGHT MOUSE3 MOUSE4 MOUSE5'.split()
-HINTS = ['LEFT STICK: PICK', 'MOUSE / WASD / 1-8: PICK', ': PAGE', 'RELEASE: PLAY', ': NPCS ONLY', 'NOW HOLD', '+', '>', '/'] + BUTTONS + KEYS
+HINTS = ['RIGHT STICK: PICK', 'MOUSE / WASD / 1-8: PICK', ': PAGE', 'RELEASE: PLAY', ': NPCS ONLY', 'NOW HOLD', '+', '>', '/'] + BUTTONS + KEYS
 PAGES = -(-len(emotes) // 8)
 TEXTS, POS = textsheet.build([m['name'].upper() for m in emotes] + ['CANCEL'] + HINTS + [f'{p} / {PAGES}' for p in range(1, PAGES + 1)], config.font(), A)
 trows = ',\n'.join(f'    [{q(s)}] = {{ {n}, {x}, {y}, {w} }}' for s, (n, x, y, w) in POS.items())
-lua = open(os.path.join(H, 'emote_wheel.template.luau'), encoding='utf-8').read().replace('--EMOTES--', rows).replace('--SHEETS--', ', '.join(q(x) for x in SHEETS)).replace('--TEXTSHEETS--', ', '.join(q(x) for x in TEXTS)).replace('--TEXTS--', trows)
+LISTS = {f'emotewheel_list{k // 400 + 1}': ROWS[k:k + 400] for k in range(0, len(ROWS), 400)}
+lua = open(os.path.join(H, 'emote_wheel.template.luau'), encoding='utf-8').read().replace('--LISTS--', ', '.join(q(n) for n in LISTS)).replace('--SHEETS--', ', '.join(q(x) for x in SHEETS)).replace('--TEXTSHEETS--', ', '.join(q(x) for x in TEXTS))
 os.makedirs(os.path.join(OUT, 'lib'), exist_ok=True); data = '-- prop movements of the emote wheel, generated\nreturn {\n' + prows + '\n}\n'
-for n, s in ((os.path.join('lib', 'emotewheel_data.luau'), data), ('emote_wheel.luau', lua)):
+if os.path.exists(config.data('props.luau')): data = open(config.data('props.luau'), encoding='utf-8').read()   # taken over from a release (adopt.py)
+FILES = {os.path.join('lib', n + '.luau'): '-- emotes of the wheel, generated\nreturn {\n' + ',\n'.join(r) + '\n}\n' for n, r in LISTS.items()}
+FILES[os.path.join('lib', 'emotewheel_texts.luau')] = '-- where each text is on the text sheets, generated\nreturn {\n' + trows + '\n}\n'
+for n, s in (*FILES.items(), (os.path.join('lib', 'emotewheel_data.luau'), data), ('emote_wheel.luau', lua)):
     assert len(s.encode()) < 255000, (n, len(s.encode()), 'VISE loads no script over 262144 bytes')
     open(os.path.join(OUT, n), 'w', encoding='utf-8', newline='\n').write(s)
 print(f'{len(emotes)} emotes, pages {max(m["slot"] for m in emotes) // 8 + 1} -> {OUT}')

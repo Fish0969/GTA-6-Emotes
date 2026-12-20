@@ -36,8 +36,9 @@ static class Program
 
     static int Main(string[] args)
     {
+        Console.OutputEncoding = new System.Text.UTF8Encoding(false);   // emote names with accents
         Log.Logger = new LoggerConfiguration().MinimumLevel.Error().WriteTo.Console(outputTemplate: Debug ? "{Message:lj}{NewLine}{Exception}" : "{Message:lj}{NewLine}").CreateLogger();
-        if (args.Length < 2) { Console.WriteLine("usage: FortniteExport find <text> | export <EID> --out <folder> | files <text> | json <package>"); return 1; }
+        if (args.Length < 2 && !(args.Length == 1 && args[0] == "list")) { Console.WriteLine("usage: FortniteExport find <text> | export <EID> [<EID> ...] --out <folder> | list | files <text> | json <package>"); return 1; }
         try
         {
             var provider = OpenFortnite();
@@ -47,7 +48,17 @@ static class Program
                 case "files": foreach (var f in provider.Files.Keys.Where(k => k.Contains(args[1], StringComparison.OrdinalIgnoreCase)).Distinct().OrderBy(x => x).Take(3000)) Console.WriteLine(f); break;
                 case "json": Console.WriteLine(ExportsJson(provider, args[1].Split('.')[0])); break;
                 case "raw": { var n = provider.Files.Keys.FirstOrDefault(k => k.EndsWith(args[1], StringComparison.OrdinalIgnoreCase)) ?? throw new Exception("not in this Fortnite version: " + args[1]); File.WriteAllBytes(args[2], provider.SaveAsset(n)); Console.WriteLine(n); break; }
-                case "export": EmoteExport.Run(provider, args[1], Opt(args, "--out") ?? Path.Combine(WorkDir(), "emote_src")); break;
+                case "list": EmoteList(provider); break;
+                case "export":
+                {
+                    var outDir = Opt(args, "--out") ?? Path.Combine(WorkDir(), "emote_src");
+                    var ids = args.Skip(1).TakeWhile(a => a != "--out").ToList(); int failed = 0;
+                    foreach (var id in ids)
+                        try { EmoteExport.Run(provider, id, outDir); }
+                        catch (Exception e) { failed++; Console.WriteLine($"FAILED {id}: {e.Message}"); if (Debug) Console.WriteLine(e); }
+                    if (failed == ids.Count) return 2;
+                    break;
+                }
                 default: Console.WriteLine("unknown command " + args[0]); return 1;
             }
             return 0;
@@ -176,6 +187,22 @@ static class Program
     public static IEnumerable<string> EmoteFiles(DefaultFileProvider p, string text) =>
         p.Files.Keys.Where(k => k.EndsWith(".uasset", StringComparison.OrdinalIgnoreCase) && k.Contains("/EID_", StringComparison.OrdinalIgnoreCase)
                                 && Path.GetFileNameWithoutExtension(k).Contains(text, StringComparison.OrdinalIgnoreCase));
+
+    // list: id <tab> name <tab> tags <tab> moving <tab> package, one line per emote item
+    static void EmoteList(DefaultFileProvider p)
+    {
+        foreach (var f in EmoteFiles(p, "EID_").OrderBy(x => x))
+            try
+            {
+                var j = Newtonsoft.Json.Linq.JArray.Parse(ExportsJson(p, f)).FirstOrDefault(t => ((string?)t["Type"] ?? "").Contains("ItemDefinition"))?["Properties"];
+                if (j == null) continue;
+                string Text(string k) => ((string?)j[k]?["LocalizedString"] ?? "").Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ');
+                var tags = string.Join(",", j.SelectTokens("DataList[*].Tags[*]").Select(t => (string?)t));
+                var anim = (string?)j["Animation"]?["AssetPathName"] ?? "";
+                Console.WriteLine(string.Join("\t", Path.GetFileNameWithoutExtension(f), Text("ItemName"), tags, (bool?)j["bMovingEmote"] ?? false, anim, f));
+            }
+            catch (Exception e) { Console.Error.WriteLine($"{f}: {e.Message}"); }
+    }
 
     public static string FindEmote(DefaultFileProvider p, string eid)
     {

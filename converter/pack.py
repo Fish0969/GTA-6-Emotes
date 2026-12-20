@@ -1,7 +1,7 @@
 """Emotes -> dance files. One packed timeline per emote (intro + loop, then the walking loop), cut into clips by start / end window as the game
 does it, written into a dance dictionary of the game without changing its size. Writes data/bodies/*.bin + data/patchlist.json
 pack.py            all emotes        pack.py --redo id id   only these, the others stay as they are"""
-import sys,json,os,math,time,multiprocessing as mp
+import sys,json,os,math,time,multiprocessing as mp,concurrent.futures as cf
 import numpy as np, segs, config
 from encode import *; import cliptags; from retarget import run; from slots import body; from view import pose
 HZ=(30,15,10)
@@ -24,6 +24,11 @@ def source(i):
     for k,v in tr.items():                                      # one sign per section, not across the cut
         assert len(v)==len(mover),(i,k)
     return R,sec,dict(n=n,lf=lf,seam=s['seam'],closed=s['closed'])
+def cut(R,sec):
+    """only the frames that the sections need, frame count 6k + 1 again"""
+    a=round(min(s for s,e in sec.values())*30); z=round(max(e for s,e in sec.values())*30)+1; p=-(z-a-1)%6
+    c=lambda v:np.concatenate([v[a:z],np.repeat(v[z-1:z],p,0)])
+    Q=dict(R,tracks={k:c(v) for k,v in R['tracks'].items()},mover=c(R['mover'])); Q['n']=len(Q['mover']); return Q,{k:(s-a/30,e-a/30) for k,(s,e) in sec.items()}
 def tracks(R,a,hz,n):
     names={joaat(x):x for x in R['skel'][0]}; T=[]
     for (bone,kind),(ty,v) in a['tracks'].items():
@@ -48,12 +53,19 @@ def pick(D):
         if sorted(hz.values())!=[10,15,30]: continue
         if best is None or len(same)>len(best[1]): best=(hz,[x['name'] for x in same])
     return best
-def build(R,sec,raw,rt,tt):
-    D=parse(raw); P=pick(D); b=bytearray(raw)
+def slot(s):
+    """a slot's body and what build() needs of it (reading it is slow, so once per slot)"""
+    with open(config.original(),'rb') as f: raw=body(s,f)
+    D=parse(raw)
+    for a in D['anims']: a['tracks']={k:(t,v[:1].copy()) for k,(t,v) in a['tracks'].items()}
+    return s['name'],raw,D
+def build(R,sec,raw,D,rt,tt,slow=False):
+    """slow: 15 / 10 / 5 frames a second instead of 30 / 15 / 10, about half the size"""
+    P=pick(D); b=bytearray(raw)
     if not P or len(P[1])<len(sec): return None,0,0,None
     hz,names=P; free=[];todo=[]
     for i,h in hz.items():
-        a=D['anims'][i]; o=a['off']; arr=ptr(raw,o+0x50); z0=None
+        a=D['anims'][i]; o=a['off']; h={30:15,15:10,10:5}[h] if slow else h; arr=ptr(raw,o+0x50); z0=None
         for k in range(U16(raw,o+0x58)):
             z=ptr(raw,arr+8*k); sz=U32(raw,z+4)+0x20; free.append([z,z+sz]); b[z:z+sz]=bytes(sz); z0=(z,sz) if z0 is None else z0
         n=(R['n']-1)//(30//h)+1; nb=block_bytes(raw[z0[0]:z0[0]+z0[1]],tracks(R,a,h,n),n,tt,rt,mvix(a)); todo.append((len(nb),o,nb))
@@ -103,40 +115,70 @@ def check(b,R,sec,use):
         for j,f in enumerate(q):
             p=pose(R['skel'],T,j); o=pose(R['skel'],R['tracks'],f); er+=[np.linalg.norm(p[x]-o[x])*100 for x in ('SKEL_Pelvis','SKEL_Head','SKEL_L_Hand','SKEL_R_Hand','SKEL_L_Foot','SKEL_R_Foot')]
     return float(np.mean(er)),float(np.max(er))
+W={}
+def winit(names,margin):
+    global MARGIN; MARGIN=margin
+    S={s['name']:s for s in json.load(open(config.data('slots.json')))}
+    for n in names: _,raw,D=slot(S[n]); W[n]=(raw,D,S[n])
+def wtry(R,sec,tol,slow,cands):
+    """the first of these slots (in order) the dance fits into -> ((slot, body, clips, err), smallest need, tries)"""
+    need=None; t=0
+    for have,n in cands:
+        raw,D,s=W[n]
+        if need and have<need*.985: continue
+        try: b,nd,hv,use=build(R,sec,raw,D,tol,tol/2,slow)
+        except AssertionError: continue
+        t+=1
+        if nd: need=nd if need is None else min(need,nd)
+        if b and deflates(b,s):
+            m,x=check(b,R,sec,use)
+            if x>(4 if tol<2e-3 else 8): continue     # slot without a track the dance needs
+            return (n,b,use,m,x),need,t
+    return None,need,t
 def _src(i):
     try: return i,source(i)
     except Exception as e: import traceback; return i,traceback.format_exc()[-400:]
 if __name__=='__main__':
     t0=time.time(); LIST=config.data('patchlist.json'); redo='--redo' in sys.argv and os.path.exists(LIST); ids=[a for a in sys.argv[1:] if a[0]!='-'] or sorted(x for x in os.listdir(config.NEW) if os.path.exists(os.path.join(config.NEW,x,'info.txt')))
     if redo: MARGIN=.04                                       # pack.py --redo a b = new slots for these, everything else kept
-    with mp.Pool(6) as p: S=dict(p.imap_unordered(_src,ids))
+    with mp.Pool(4) as p: S=dict(p.imap_unordered(_src,ids))
     bad={i:v for i,v in S.items() if isinstance(v,str)}; print('sources',len(S)-len(bad),'bad',bad,round(time.time()-t0)); os.makedirs(config.data('bodies'),exist_ok=True)
-    f=open(config.original(),'rb'); slots=[]; taken=config.taken()
+    slots=[]; taken=config.taken()
     for s in json.load(open(config.data('slots.json'))):
-        if any(c['missing'] for c in s['clips']) or s['hash'] in BAD or 'anim/ingame/ambient/scenarios/clip_stand/hash_'+s['hash'][2:] in taken: continue
+        if any(c['missing'] for c in s['clips']) or s['hash'] in BAD or f"anim/ingame/ambient/scenarios/{s.get('folder','clip_stand')}/hash_"+s['hash'][2:] in taken: continue
         A=s['anims']; g={tuple(sorted(c['anims'])) for c in s['clips']}
         k=max((sum(1 for c in s['clips'] if tuple(sorted(c['anims']))==x),sum(A[i][3] for i in set(x))) for x in g); slots.append((k[1],k[0],s))
     slots.sort(key=lambda x:x[0]); out={k:v for k,v in json.load(open(LIST)).items() if k not in ids} if redo else {}; used={v['dict'] for v in out.values()}
     if redo: used|={v['dict'] for v in json.load(open(LIST)).values()}
     print(len(slots),'slots')
-    for i in sorted((i for i in S if i not in bad),key=lambda i:(-S[i][0]['n'])):
-        R,sec,inf=S[i]; done=None; tries=0
+    ex=cf.ProcessPoolExecutor(4,initializer=winit,initargs=([x['name'] for _,_,x in slots if x['name'] not in used],MARGIN))
+    def place(i,R,sec,slow=False):
+        R={k:R[k] for k in ('tracks','n','rate','mover','skel')}; tries=0
         for tol in (4e-4,7e-4,1.2e-3,2e-3,3e-3):
-            need=None
-            for have,k,s in slots:
-                if s['name'] in used or k<len(sec) or (need and have<need*.985): continue
-                try: b,nd,hv,use=build(R,sec,body(s,f),tol,tol/2)
-                except AssertionError as e: continue
-                tries+=1
-                if nd: need=nd if need is None else min(need,nd)
-                if b and deflates(b,s):
-                    m,x=check(b,R,sec,use)
-                    if x>(4 if tol<2e-3 else 8): continue     # slot without a track the dance needs
-                    done=(s,b,use,tol); break
-            if done: break
-        if not done: print('NO SLOT',i,R['n'],need,flush=True); continue
-        s,b,use,tol=done; used.add(s['name']); open(config.data(f'bodies/{i}.bin'),'wb').write(b)
-        out[i]=dict(dict=s['name'],entry='anim/ingame/ambient/scenarios/clip_stand/hash_'+s['hash'][2:],body=f'bodies/{i}.bin',clips=use,ms={k:round((e-a)*1000) for k,(a,e) in sec.items()},streams=len(s['streams']))
-        print(f"{i:20}{R['n']/30:6.1f}s {' '.join(f'{k} {e-a:.2f}' for k,(a,e) in sec.items()):36} need {need} tol {tol} tries {tries} err {m:.2f}/{x:.1f} cm {s['name'][29:]}",flush=True)
-        json.dump(out,open(LIST,'w'),indent=1)
+            need=None; c=[(have,s['name']) for have,k,s in slots if s['name'] not in used and k>=len(sec)]
+            fs=[ex.submit(wtry,R,sec,tol,slow,c[j:j+8]) for j in range(0,len(c),8)]; done=None
+            for q in fs:
+                r=q.result(); tries+=r[-1]
+                if r[0]: done=r; [x.cancel() for x in fs]; break
+                if r[1]: need=r[1] if need is None else min(need,r[1])
+            if done:
+                n,b,use,m,x=done[0]; s=SL[n]; used.add(n); open(config.data(f'bodies/{i}.bin'),'wb').write(b)
+                out[i]=dict(dict=n,entry=f"anim/ingame/ambient/scenarios/{s.get('folder','clip_stand')}/hash_"+s['hash'][2:],body=f'bodies/{i}.bin',clips=use,ms={k:round((e-a)*1000) for k,(a,e) in sec.items()},streams=len(s['streams']))
+                print(f"{i:20}{R['n']/30:6.1f}s {' '.join(f'{k} {e-a:.2f}' for k,(a,e) in sec.items()):36}{' SLOW' if slow else ''} tol {tol} tries {tries} err {m:.2f}/{x:.1f} cm {n[29:]}",flush=True)
+                json.dump(out,open(LIST,'w'),indent=1); return True
+        print('NO SLOT',i,R['n'],need,'sections',*sec,flush=True); return False
+    SL={s['name']:s for _,_,s in slots}
+    rest=[i for i in sorted((i for i in S if i not in bad),key=lambda i:-S[i][0]['n']) if not place(i,*S[i][:2])]
+    # few slots have 2 or 3 clips: what found none starts with its loop, then also stays on the spot; then at half the frame rate
+    for slow,drop in ((False,('intro',)),(False,('intro','move')),(True,()),(True,('intro',)),(True,('intro','move'))):
+        again=rest; rest=[]
+        for i in again:
+            R,sec,inf=S[i]
+            if drop and ('loop' not in sec or drop[-1] not in sec): rest.append(i); continue
+            if not place(i,*cut(R,{k:v for k,v in sec.items() if k not in drop}),slow): rest.append(i); continue
+            if not drop: continue
+            config.setinfo(i,**({'introMs':0} if 'intro' in sec else {}),**({'move':'','moveSpeed':0} if 'move' in drop else {}))
+            w=os.path.join(config.NEW,i,'intro.wav')
+            if 'intro' in sec and os.path.exists(w): os.remove(w)
+    print('left out',len(rest),*rest); ex.shutdown(cancel_futures=True)
     print(len(out),'done',round(time.time()-t0),'s')
